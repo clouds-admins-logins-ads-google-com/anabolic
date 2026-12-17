@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jadwal Gym 16 Minggu</title>
+<style>
+  :root {
+    --bg: #111418; --card: #1b2027; --line: #2a313b; --text: #e9edf2;
+    --muted: #8d97a5; --accent: #4ade80; --accent-dim: #1f3a2a; --warn: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 0 0 calc(80px + env(safe-area-inset-bottom));
+  }
+  header {
+    position: sticky; top: 0; z-index: 10; background: var(--bg);
+    padding: calc(14px + env(safe-area-inset-top)) 16px 12px; border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  .stat { font-size: 13px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
+  main { padding: 12px 12px 0; max-width: 640px; margin: 0 auto; }
+
+  .week { margin-bottom: 14px; }
+  .week-head { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 4px; }
+  .week-head h2 { font-size: 15px; margin: 0; }
+  .phase { font-size: 12px; color: var(--muted); }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); }
+  .badge.done { background: var(--accent-dim); color: var(--accent); }
+
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .day.today { border-color: var(--accent); }
+  .day-row { display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; }
+  .day-info { flex: 1; min-width: 0; }
+  .day-title { font-weight: 600; }
+  .day-sub { font-size: 13px; color: var(--muted); }
+  .day.checked .day-title { color: var(--muted); text-decoration: line-through; }
+  .chev { color: var(--muted); transition: transform .2s; font-size: 14px; }
+  .day.open .chev { transform: rotate(90deg); }
+  .detail { display: none; border-top: 1px solid var(--line); padding: 8px 12px 12px; }
+  .day.open .detail { display: block; }
+  .target { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+  .ex { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .ex:last-of-type { border-bottom: 0; }
+  .ex label { flex: 1; }
+  .ex small { display: block; color: var(--muted); font-size: 12px; }
+  .ex input[type=text] {
+    width: 74px; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px; font-size: 14px; text-align: center;
+  }
+  textarea {
+    width: 100%; margin-top: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px; font: inherit; font-size: 14px; resize: vertical; min-height: 44px;
+  }
+
+  input[type=checkbox] {
+    appearance: none; -webkit-appearance: none; width: 26px; height: 26px; flex: none;
+    border: 2px solid var(--muted); border-radius: 8px; display: grid; place-content: center; cursor: pointer;
+  }
+  input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+  input[type=checkbox]:checked::after { content: "✓"; color: #0b1a10; font-weight: 800; font-size: 16px; }
+  .ex input[type=checkbox] { width: 22px; height: 22px; border-radius: 6px; }
+  .ex input[type=checkbox]:checked::after { font-size: 13px; }
+
+  .tabs {
+    position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
+    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabs button {
+    flex: 1; background: none; border: 0; color: var(--muted); padding: 14px 4px; font: inherit; font-size: 14px;
+  }
+  .tabs button.active { color: var(--accent); font-weight: 600; }
+  .panel { display: none; } .panel.active { display: block; }
+
+  .info { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .info h3 { margin: 0 0 6px; font-size: 15px; }
+  .info p, .info li { color: var(--muted); font-size: 14px; margin: 4px 0; }
+  .info.danger { border-color: var(--warn); }
+  .info.danger h3 { color: var(--warn); }
+  .check-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .check-row:last-child { border-bottom: 0; }
+  .check-row div { flex: 1; }
+  .check-row small { color: var(--muted); display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  .btn {
+    background: var(--line); color: var(--text); border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; margin: 4px 4px 0 0;
+  }
+  .btn.red { color: var(--warn); }
+  .jump { background: var(--accent-dim); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Jadwal Gym 16 Minggu</h1>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="stat"><span id="count">0 / 80 sesi</span><span id="pct">0%</span></div>
+</header>
+
+<main>
+  <section id="tab-jadwal" class="panel active">
+    <button class="btn jump" id="btn-today">Ke hari ini ↓</button>
+    <div id="weeks"></div>
+  </section>
+
+  <section id="tab-fase" class="panel">
+    <div class="info">
+      <h3>Fase latihan</h3>
+      <table>
+        <thead><tr><th>Minggu</th><th>Fase</th><th>Set</th><th>Rep</th><th>RIR</th></tr></thead>
+        <tbody id="phase-table"></tbody>
+      </table>
+    </div>
+    <div class="info">
+      <h3>Cara progres</h3>
+      <p>Kalau semua set sudah mencapai batas atas rep dengan RIR target, naikkan beban 2,5–5%.</p>
+      <p>RIR = sisa repetisi yang masih sanggup sebelum gagal.</p>
+      <p>Saat cycle, otot menguat lebih cepat dari tendon. Hindari lonjakan beban besar dan jangan failure di gerakan compound.</p>
+    </div>
+  </section>
+
+  <section id="tab-sehat" class="panel">
+    <div class="info">
+      <h3>Cek kesehatan</h3>
+      <div id="health"></div>
+    </div>
+    <div class="info danger">
+      <h3>Segera ke IGD jika:</h3>
+      <p>Nyeri dada, sesak napas, sakit kepala hebat, lemas atau kesemutan di satu sisi tubuh, kulit/mata menguning.</p>
+    </div>
+    <div class="info">
+      <h3>Data</h3>
+      <p>Progres tersimpan di browser HP ini. Backup sesekali supaya tidak hilang.</p>
+      <button class="btn" id="btn-export">Backup (salin)</button>
+      <button class="btn" id="btn-import">Pulihkan</button>
+      <button class="btn red" id="btn-reset">Reset semua</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="jadwal" class="active">Jadwal</button>
+  <button data-tab="fase">Fase</button>
+  <button data-tab="sehat">Kesehatan</button>
+</nav>
+
+<script>
+// ===== Pengaturan =====
+const START_DATE = "2026-12-14"; // Senin minggu pertama
+const STORAGE_KEY = "jadwal-gym-16w-v1";
+
+const DAYS = [
+  { name: "Senin", focus: "Push (dada, bahu, trisep)", ex: [
+    ["Bench Press (barbell)", "C", "2–3 mnt"], ["Incline Dumbbell Press", "C", "2 mnt"],
+    ["Overhead Press", "C", "2 mnt"], ["Lateral Raise", "I", "60–90 dtk"],
+    ["Cable Fly", "I", "60–90 dtk"], ["Triceps Pushdown", "I", "60–90 dtk"],
+    ["Overhead Triceps Extension", "I", "60–90 dtk"] ] },
+  { name: "Selasa", focus: "Pull (punggung, bisep)", ex: [
+    ["Barbell Row", "C", "2–3 mnt"], ["Pull-up / Lat Pulldown", "C", "2 mnt"],
+    ["Seated Cable Row", "C", "2 mnt"], ["Face Pull", "I", "60–90 dtk"],
+    ["Barbell Curl", "I", "60–90 dtk"], ["Hammer Curl", "I", "60–90 dtk"] ] },
+  { name: "Rabu", focus: "Legs (kaki)", ex: [
+    ["Back Squat", "C", "3 mnt"], ["Romanian Deadlift", "C", "2–3 mnt"],
+    ["Leg Press", "C", "2 mnt"], ["Lying Leg Curl", "I", "60–90 dtk"],
+    ["Leg Extension", "I", "60–90 dtk"], ["Standing Calf Raise", "I", "60 dtk"] ] },
+  { name: "Kamis", focus: "Upper (badan atas)", ex: [
+    ["Incline Bench Press", "C", "2–3 mnt"], ["Chest-Supported Row", "C", "2 mnt"],
+    ["Dumbbell Shoulder Press", "C", "2 mnt"], ["Lat Pulldown (grip netral)", "C", "2 mnt"],
+    ["Lateral Raise (cable)", "I", "60–90 dtk"], ["EZ-Bar Curl", "I", "60–90 dtk"],
+    ["Skull Crusher", "I", "60–90 dtk"] ] },
+  { name: "Jumat", focus: "Lower + core", ex: [
+    ["Hack Squat / Front Squat", "C", "2–3 mnt"], ["Hip Thrust", "C", "2 mnt"],
+    ["Bulgarian Split Squat (per kaki)", "C", "2 mnt"], ["Seated Leg Curl", "I", "60–90 dtk"],
+    ["Seated Calf Raise", "I", "60 dtk"], ["Hanging Leg Raise (10–15 rep)", "I", "60 dtk"],
+    ["Plank (45–60 dtk)", "I", "60 dtk"] ] },
+];
+
+const PHASES = [
+  { weeks: [1,4],   name: "1 · Adaptasi",      setC: 3, setI: 3, rep: "10–12", rir: "3" },
+  { weeks: [5,7],   name: "2 · Volume",        setC: 4, setI: 3, rep: "8–12",  rir: "2" },
+  { weeks: [8,8],   name: "Deload",            setC: 2, setI: 2, rep: "10–12", rir: "4" },
+  { weeks: [9,11],  name: "3 · Volume tinggi", setC: 4, setI: 4, rep: "8–10",  rir: "1–2" },
+  { weeks: [12,15], name: "4 · Intensitas",    setC: 4, setI: 3, rep: "6–8 (isolasi 10–12)", rir: "1" },
+  { weeks: [16,16], name: "Deload",            setC: 2, setI: 2, rep: "10–12", rir: "4" },
+];
+
+const HEALTH = [
+  ["Sebelum mulai", "Tes darah lengkap: hematokrit/Hb, lipid, SGOT/SGPT, ginjal, hormon"],
+  ["Setiap minggu", "Cek tekanan darah (pagi, duduk tenang)"],
+  ["Minggu 6", "Tes darah ulang (hematokrit, lipid, hati)"],
+  ["Minggu 12", "Tes darah ulang"],
+  ["Setelah cycle", "Tes darah + hormon, diskusikan pemulihan dengan dokter"],
+];
+
+// ===== Penyimpanan =====
+let state = { sessions: {}, ex: {}, w: {}, notes: {}, health: {} };
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (s) state = Object.assign(state, s); } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+// ===== Util =====
+const phaseOf = w => PHASES.find(p => w >= p.weeks[0] && w <= p.weeks[1]);
+function dateFor(week, dayIdx) {
+  const d = new Date(START_DATE + "T00:00:00");
+  d.setDate(d.getDate() + (week - 1) * 7 + dayIdx);
+  return d;
+}
+const fmt = d => d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+// ===== Render =====
+function render() {
+  const wrap = document.getElementById("weeks");
+  const today = new Date();
+  let html = "";
+  for (let w = 1; w <= 16; w++) {
+    const p = phaseOf(w);
+    const doneW = DAYS.filter((_, i) => state.sessions[`${w}-${i}`]).length;
+    html += `<div class="week" id="week-${w}">
+      <div class="week-head">
+        <div><h2>Minggu ${w}</h2><div class="phase">${p.name} · RIR ${p.rir}</div></div>
+        <span class="badge ${doneW === 5 ? "done" : ""}">${doneW}/5</span>
+      </div>`;
+    DAYS.forEach((day, i) => {
+      const id = `${w}-${i}`;
+      const d = dateFor(w, i);
+      const checked = !!state.sessions[id];
+      html += `<div class="day ${checked ? "checked" : ""} ${sameDay(d, today) ? "today" : ""}" data-id="${id}">
+        <div class="day-row">
+          <input type="checkbox" class="sess" data-id="${id}" ${checked ? "checked" : ""} aria-label="Sesi selesai">
+          <div class="day-info">
+            <div class="day-title">${day.name}, ${fmt(d)}</div>
+            <div class="day-sub">${day.focus}</div>
+          </div>
+          <span class="chev">▶</span>
+        </div>
+        <div class="detail">
+          <div class="target">Compound ${p.setC} × ${p.rep} · Isolasi ${p.setI} × ${p.rep} · RIR ${p.rir}</div>
+          ${day.ex.map((e, j) => {
+            const k = `${id}-${j}`;
+            return `<div class="ex">
+              <input type="checkbox" class="exc" id="ex-${k}" data-k="${k}" ${state.ex[k] ? "checked" : ""}>
+              <label for="ex-${k}">${esc(e[0])}<small>${e[1] === "C" ? "Compound" : "Isolasi"} · istirahat ${e[2]}</small></label>
+              <input type="text" inputmode="decimal" placeholder="kg" class="wt" data-k="${k}" value="${esc(state.w[k] || "")}">
+            </div>`;
+          }).join("")}
+          <textarea class="note" data-id="${id}" placeholder="Catatan sesi...">${esc(state.notes[id] || "")}</textarea>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  wrap.innerHTML = html;
+  updateProgress();
+}
+
+function updateProgress() {
+  const done = Object.values(state.sessions).filter(Boolean).length;
+  const pct = Math.round(done / 80 * 100);
+  document.getElementById("bar").style.width = pct + "%";
+  document.getElementById("count").textContent = `${done} / 80 sesi`;
+  document.getElementById("pct").textContent = pct + "%";
+}
+
+function renderPhases() {
+  document.getElementById("phase-table").innerHTML = PHASES.map(p =>
+    `<tr><td>${p.weeks[0] === p.weeks[1] ? p.weeks[0] : p.weeks[0] + "–" + p.weeks[1]}</td>
+     <td>${p.name}</td><td>${p.setC}/${p.setI}</td><td>${p.rep}</td><td>${p.rir}</td></tr>`).join("");
+}
+
+function renderHealth() {
+  document.getElementById("health").innerHTML = HEALTH.map((h, i) =>
+    `<div class="check-row">
+      <input type="checkbox" class="hc" data-i="${i}" ${state.health[i] ? "checked" : ""}>
+      <div><b>${h[0]}</b><small>${h[1]}</small></div>
+    </div>`).join("");
+}
+
+// ===== Event =====
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.classList.contains("sess")) {
+    state.sessions[t.dataset.id] = t.checked; save();
+    t.closest(".day").classList.toggle("checked", t.checked);
+    const w = t.dataset.id.split("-")[0];
+    const n = DAYS.filter((_, i) => state.sessions[`${w}-${i}`]).length;
+    const b = document.querySelector(`#week-${w} .badge`);
+    b.textContent = `${n}/5`; b.classList.toggle("done", n === 5);
+    updateProgress();
+    return;
+  }
+  if (t.classList.contains("exc")) { state.ex[t.dataset.k] = t.checked; save(); return; }
+  if (t.classList.contains("hc")) { state.health[t.dataset.i] = t.checked; save(); return; }
+  const row = t.closest(".day-row");
+  if (row) row.parentElement.classList.toggle("open");
+});
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.classList.contains("wt")) { state.w[t.dataset.k] = t.value; save(); }
+  if (t.classList.contains("note")) { state.notes[t.dataset.id] = t.value; save(); }
+});
+
+document.querySelectorAll(".tabs button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab));
+  window.scrollTo(0, 0);
+}));
+
+document.getElementById("btn-today").addEventListener("click", () => {
+  const el = document.querySelector(".day.today");
+  if (el) { el.classList.add("open"); el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  // Bukan hari latihan: lompat ke sesi berikutnya yang belum selesai
+  const next = [...document.querySelectorAll(".day")].find(d => !d.classList.contains("checked"));
+  if (next) next.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+document.getElementById("btn-export").addEventListener("click", async () => {
+  const data = JSON.stringify(state);
+  try { await navigator.clipboard.writeText(data); showMsg("Data tersalin. Simpan di catatan/WhatsApp."); }
+  catch (e) { prompt("Salin data ini:", data); }
+});
+document.getElementById("btn-import").addEventListener("click", () => {
+  const data = prompt("Tempel data backup:");
+  if (!data) return;
+  try { state = Object.assign({ sessions:{}, ex:{}, w:{}, notes:{}, health:{} }, JSON.parse(data)); save(); render(); renderHealth(); showMsg("Data dipulihkan."); }
+  catch (e) { showMsg("Data tidak valid."); }
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+  if (!confirm("Hapus semua progres?")) return;
+  state = { sessions:{}, ex:{}, w:{}, notes:{}, health:{} }; save(); render(); renderHealth();
+});
+function showMsg(m) { alert(m); }
+
+// ===== Mulai =====
+load(); render(); renderPhases(); renderHealth();
+</script>
+</body>
+</html>
